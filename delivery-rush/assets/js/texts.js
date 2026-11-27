@@ -136,6 +136,9 @@ window.TEXTS = {
         title:      'TWÓJ KOD',
         codeLabel:  'Kod nagrody',
         validOn:    'Ważny do dnia: {date}',
+        usage:      'Możesz wykorzystać tylko jeden kod od poniedziałku do niedzieli. ' +
+                    'Wybierz kod o najwyższej zdobytej wartości. ' +
+                    'Po użyciu kodu nie możesz wymienić go na wyższy w tym samym tygodniu.',
         hint:       'Skopiuj kod albo pobierz go, żeby nie zgubić nagrody.',
         noCode:     'Nagrody zostały na dziś wyczerpane.',  
         copy:       'Kopiuj kod',

@@ -676,6 +676,22 @@ window.Flow = (function () {
             try { await document.fonts.load('40px "PressStart2P"'); } catch (e) {}
             try { await document.fonts.load('600 92px ' + VOUCHER.FONT_CODE, code); } catch (e) {}
         }
+
+        const textWidth = 760;
+        const textFamily = 'Inter, system-ui, sans-serif';
+        const hintFont = '400 34px ' + textFamily;
+        const detailFontSize = 26;
+        const detailFont = `400 ${detailFontSize}px ${textFamily}`;
+        const hintY = 786, hintLineHeight = 46, detailLineHeight = 36;
+        x.font = hintFont;
+        const hintLines = voucherLines(x, PRIZE_COPY.voucherHint, textWidth);
+        x.font = detailFont;
+        const usageLines = voucherLines(x, T('prize.usage'), textWidth);
+        const usageY = hintY + (hintLines.length - 1) * hintLineHeight + 70;
+        const lastUsageY = usageY + (usageLines.length - 1) * detailLineHeight;
+        const validityY = lastUsageY + 46;
+        const BOTTOM = (validToText ? validityY : lastUsageY) + 28;
+
         x.fillStyle = '#0a0d33'; x.fillRect(0, 0, W, H);
         if (bg) {
             const h = Math.min(H, Math.round(bg.naturalHeight * W / bg.naturalWidth));
@@ -690,7 +706,7 @@ window.Flow = (function () {
             x.drawImage(bg, 0, top, W, h);
         }
         // Bilet z polkolistymi wycieciami.
-        const L = 90, R = 990, TOP = 56, BOTTOM = 860, NY = 286, NR = 34;
+        const L = 90, R = 990, TOP = 56, NY = 286, NR = 34;
         x.beginPath(); x.moveTo(L + 36, TOP);
         x.lineTo(R - 36, TOP); x.arcTo(R, TOP, R, TOP + 36, 36);
         x.lineTo(R, NY - NR); x.arc(R, NY, NR, -Math.PI / 2, Math.PI / 2, true);
@@ -728,14 +744,16 @@ window.Flow = (function () {
         x.fillStyle = '#FFC22E';
         voucherFit(x, code, 92, VOUCHER.FONT_CODE, 690, 600);
         x.fillText(code, 540, 625);
-        x.fillStyle = '#d5dcff'; x.font = '400 34px Inter, system-ui, sans-serif';
+        x.fillStyle = '#d5dcff'; x.font = hintFont;
         x.textBaseline = 'alphabetic';
-        wrapText(x, PRIZE_COPY.voucherHint, 540, 786, 760, 46);
+        hintLines.forEach((line, index) => x.fillText(line, 540, hintY + index * hintLineHeight));
+
+        x.fillStyle = '#98a0d0'; x.font = detailFont;
+        usageLines.forEach((line, index) => x.fillText(line, 540, usageY + index * detailLineHeight));
         if (validToText) {
             const validity = T('prize.validOn', { date: validToText });
-            x.fillStyle = '#98a0d0';
-            voucherFit(x, validity, 26, 'Inter, system-ui, sans-serif', 760);
-            x.fillText(validity, 540, 832);
+            voucherFit(x, validity, detailFontSize, textFamily, textWidth);
+            x.fillText(validity, 540, validityY);
         }
         return c;
     }
@@ -775,18 +793,18 @@ window.Flow = (function () {
         setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
 
-    function wrapText(ctx, text, cx, y, maxW, lh) {
-        const words = String(text).split(' ');
+    function voucherLines(ctx, text, maxWidth) {
+        const lines = [];
         let line = '';
-        for (const w of words) {
-            const test = line ? line + ' ' + w : w;
-            if (ctx.measureText(test).width > maxW && line) {
-                ctx.fillText(line, cx, y);
-                y += lh;
-                line = w;
-            } else line = test;
+        for (const word of text.split(' ')) {
+            const nextLine = line ? line + ' ' + word : word;
+            if (line && ctx.measureText(nextLine).width > maxWidth) {
+                lines.push(line);
+                line = word;
+            } else line = nextLine;
         }
-        if (line) ctx.fillText(line, cx, y);
+        if (line) lines.push(line);
+        return lines;
     }
 
     /* =====================================================

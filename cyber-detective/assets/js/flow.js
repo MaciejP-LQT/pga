@@ -560,18 +560,18 @@ window.Flow = (function () {
         } else fallbackCopy();
     }
 
-    function wrapText(ctx, text, cx, y, maxW, lh) {
-        const words = String(text).split(' ');
+    function voucherLines(ctx, text, maxWidth) {
+        const lines = [];
         let line = '';
-        for (const w of words) {
-            const test = line ? line + ' ' + w : w;
-            if (ctx.measureText(test).width > maxW && line) {
-                ctx.fillText(line, cx, y);
-                y += lh;
-                line = w;
-            } else line = test;
+        for (const word of text.split(' ')) {
+            const nextLine = line ? line + ' ' + word : word;
+            if (line && ctx.measureText(nextLine).width > maxWidth) {
+                lines.push(line);
+                line = word;
+            } else line = nextLine;
         }
-        if (line) ctx.fillText(line, cx, y);
+        if (line) lines.push(line);
+        return lines;
     }
 
     /* ================= VOUCHER (obraz z kodem do pobrania) =================
@@ -661,7 +661,20 @@ window.Flow = (function () {
         x.fillStyle = foot; x.fillRect(0, H - 170, W, 170);
 
         /* 2. bilet */
-        const L = 90, TOP = 56, BW = W - 180, BH = 804, notchY = TOP + 230;
+        const L = 90, TOP = 56, BW = W - 180, notchY = TOP + 230;
+        const boxW = BW - 140, boxH = 150, boxY = notchY + 264;
+        const hintFont = '400 34px Inter, system-ui, sans-serif';
+        const detailFont = '400 26px Inter, system-ui, sans-serif';
+        const hintY = boxY + boxH + 80, hintLineHeight = 46, detailLineHeight = 36;
+        x.font = hintFont;
+        const hintLines = voucherLines(x, T('prize.voucherHint'), boxW);
+        x.font = detailFont;
+        const usageLines = voucherLines(x, T('prize.usage'), boxW);
+        const usageY = hintY + (hintLines.length - 1) * hintLineHeight + 70;
+        const lastUsageY = usageY + (usageLines.length - 1) * detailLineHeight;
+        const validityY = lastUsageY + 46;
+        const BH = (validToText ? validityY : lastUsageY) + 28 - TOP;
+
         ticketPath(x, L, TOP, BW, BH, 36, notchY, 34);
         const card = x.createLinearGradient(0, TOP, 0, TOP + BH);
         card.addColorStop(0, 'rgba(22,28,82,.94)');
@@ -711,7 +724,6 @@ window.Flow = (function () {
         x.font = '600 30px Inter, system-ui, sans-serif';
         x.fillText(T('prize.title'), W / 2, notchY + 224);
         /* 5. kod w ramce */
-        const boxW = BW - 140, boxH = 150, boxY = notchY + 264;
         x.fillStyle = 'rgba(7,10,38,.9)';
         x.beginPath(); x.roundRect(W / 2 - boxW / 2, boxY, boxW, boxH, 22); x.fill();
         x.setLineDash([18, 12]); x.lineWidth = 4; x.strokeStyle = '#F7B600'; x.stroke(); x.setLineDash([]);
@@ -724,20 +736,21 @@ window.Flow = (function () {
 
         /* 6. instrukcja */
         x.fillStyle = '#d5dcff';
-        x.font = '400 34px Inter, system-ui, sans-serif';
+        x.font = hintFont;
         x.textBaseline = 'alphabetic';
-        wrapText(x, T('prize.voucherHint'), W / 2, boxY + boxH + 80, boxW, 46);
+        hintLines.forEach((line, index) => x.fillText(line, W / 2, hintY + index * hintLineHeight));
+
+        x.fillStyle = '#98a0d0';
+        x.font = detailFont;
+        usageLines.forEach((line, index) => x.fillText(line, W / 2, usageY + index * detailLineHeight));
         if (validToText) {
-            x.fillStyle = '#98a0d0';
-            x.font = '400 26px Inter, system-ui, sans-serif';
-            x.fillText(T('prize.validOn', { date: validToText }), W / 2, TOP + BH - 28, boxW);
+            x.fillText(T('prize.validOn', { date: validToText }), W / 2, validityY, boxW);
         }
 
         /* 7. stopka pod biletem - tylko gdy jest prize.footer w texts.js */
         const footer = T('prize.footer');
         if (typeof footer === 'string' && footer && footer.indexOf('prize.') !== 0 && footer.charAt(0) !== '[') {
             x.fillStyle = 'rgba(232,236,255,.85)';
-            x.font = '400 26px Inter, system-ui, sans-serif';
             x.fillText(footer, W / 2, H - 44);
         }
         return c;

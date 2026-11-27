@@ -118,19 +118,21 @@ for (const game of games) {
             assert.equal(JSON.parse(env.storage.get(game.sessionKey)).prize.validToText, '22.10.2026');
             await env.enter(prize);
             assert.equal(env.element('prize-code').textContent, 'TEST-CODE');
-            assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 22.10.2026');
+            assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 22.10.2026');
             assert.equal(env.element('prize-validity').classList.contains('hidden'), false);
             assert.equal(env.element('btn-download').classList.contains('hidden'), search !== '');
-            assert.deepEqual(env.painted.find(item => item.text === env.element('prize-validity').textContent), {
-                text: env.element('prize-validity').textContent,
-                x: 540, y: 832, maxWidth: 760, font: '400 26px Inter, system-ui, sans-serif', color: '#98a0d0'
-            });
+            const validity = env.painted.find(item => item.text === env.element('prize-validity').textContent);
+            assert.ok(validity);
+            assert.equal(validity.x, 540);
+            assert.equal(validity.maxWidth, 760);
+            assert.equal(validity.font, '400 26px Inter, system-ui, sans-serif');
+            assert.equal(validity.color, '#98a0d0');
             const cached = await env.api.claimPrize();
             assert.equal(cached.cached, true);
             assert.equal(cached.prize, prize);
             env.element('prize-validity').textContent = '';
             await env.enter();
-            assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 22.10.2026');
+            assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 22.10.2026');
             assert.equal(env.painted.filter(item => item.text === env.element('prize-validity').textContent).length, 1);
             assert.deepEqual(env.requests, ['GameStart', 'GameEnd', 'GameCodeIssue']);
         });
@@ -144,7 +146,8 @@ for (const game of games) {
             assert.equal(env.element('prize-code').textContent, 'TEST-CODE');
             assert.equal(env.element('prize-validity').textContent, '');
             assert.equal(env.element('prize-validity').classList.contains('hidden'), true);
-            assert.equal(env.painted.some(item => item.text.startsWith('Ważny w dniu:')), false);
+            assert.equal(env.painted.some(item => item.text.startsWith('Ważny do dnia:')), false);
+            assert.ok(env.painted.some(item => item.text.endsWith('w tym samym tygodniu.')));
         });
     }
 
@@ -152,10 +155,10 @@ for (const game of games) {
         const env = setup(game);
         await env.enter(await env.claim('22.10.2026'));
         await env.enter(await env.claim('  23.10.2026  '));
-        assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 23.10.2026');
+        assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 23.10.2026');
         assert.equal(env.element('prize-validity').classList.contains('hidden'), false);
-        assert.deepEqual(env.painted.filter(item => item.text.startsWith('Ważny w dniu:')).map(item => item.text),
-            ['Ważny w dniu: 23.10.2026']);
+        assert.deepEqual(env.painted.filter(item => item.text.startsWith('Ważny do dnia:')).map(item => item.text),
+            ['Ważny do dnia: 23.10.2026']);
     });
 
     test(`${game.name}: the image uses the same validity label and unparsed API date as the screen`, async () => {
@@ -170,11 +173,28 @@ for (const game of games) {
         assert.ok(validity.y - instruction.y >= 46);
     });
 
-    test(`${game.name}: the date follows the hint inside the ticket body`, () => {
+    test(`${game.name}: the usage note follows the hint and wraps in the validity font`, async () => {
         const html = fs.readFileSync(path.join(__dirname, '..', game.name, 'index.html'), 'utf8');
         const body = html.match(/<div class="prize-ticket-body">([\s\S]*?)<\/article>/);
         assert.ok(body);
-        assert.match(body[1], /<p class="prize-hint" id="prize-hint"><\/p>\s*<p id="prize-validity" class="prize-validity hidden"><\/p>\s*<\/div>/);
+        assert.match(body[1], /id="prize-hint"><\/p>\s*<p class="prize-usage" data-t="prize.usage"><\/p>\s*<p id="prize-validity" class="prize-validity hidden"><\/p>/);
         assert.equal((html.match(/id="prize-validity"/g) || []).length, 1);
+
+        const env = setup(game);
+        await env.enter(await env.claim('22.10.2026'));
+        const usageStart = env.painted.findIndex(item => item.text.startsWith('Możesz wykorzystać tylko jeden kod'));
+        const validityIndex = env.painted.findIndex(item => item.text === env.element('prize-validity').textContent);
+        assert.ok(usageStart > 0 && validityIndex > usageStart);
+        const hint = env.painted[usageStart - 1];
+        const validity = env.painted[validityIndex];
+        const usageLines = env.painted.slice(usageStart, validityIndex);
+        assert.ok(usageLines.length > 1);
+        assert.equal(usageLines.map(line => line.text).join(' '),
+            'Możesz wykorzystać tylko jeden kod od poniedziałku do niedzieli. ' +
+            'Wybierz kod o najwyższej zdobytej wartości. ' +
+            'Po użyciu kodu nie możesz wymienić go na wyższy w tym samym tygodniu.');
+        assert.ok(usageLines.every(line => line.font === validity.font && line.color === validity.color));
+        assert.equal(usageLines[0].y - hint.y, 70);
+        assert.ok(usageLines.every(line => line.y > hint.y && line.y < validity.y));
     });
 }

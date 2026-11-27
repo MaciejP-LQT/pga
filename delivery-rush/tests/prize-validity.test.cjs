@@ -110,21 +110,41 @@ test('the API date is displayed on screen and in the image, persisted and reused
     assert.equal(JSON.parse(env.storage.get('snake.session')).prize.validToText, '22.10.2026');
     await env.enter(prize);
     assert.equal(env.element('prize-code').textContent, 'TEST-CODE');
-    assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 22.10.2026');
+    assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 22.10.2026');
     assert.equal(env.element('prize-validity').classList.contains('hidden'), false);
     assert.equal(env.element('btn-download').classList.contains('hidden'), true);
-    assert.deepEqual(env.painted.at(-1), {
-        text: env.element('prize-validity').textContent,
-        x: 540, y: 832, font: '400 26px Inter, system-ui, sans-serif', color: '#98a0d0'
-    });
+    const validity = env.painted.at(-1);
+    assert.equal(validity.text, env.element('prize-validity').textContent);
+    assert.equal(validity.x, 540);
+    assert.equal(validity.font, '400 26px Inter, system-ui, sans-serif');
+    assert.equal(validity.color, '#98a0d0');
     const cached = await env.api.claimPrize();
     assert.equal(cached.cached, true);
     assert.equal(cached.prize, prize);
     env.element('prize-validity').textContent = '';
     await env.enter();
-    assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 22.10.2026');
+    assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 22.10.2026');
     assert.equal(env.painted.at(-1).text, env.element('prize-validity').textContent);
     assert.deepEqual(env.requests, ['GameStart', 'GameEnd', 'GameCodeIssue']);
+});
+
+test('the usage note appears between the hint and date and wraps in the validity font', async () => {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    assert.match(html, /id="prize-hint"><\/p>\s*<p class="prize-usage" data-t="prize.usage"><\/p>\s*<p id="prize-validity"/);
+
+    const env = setup();
+    await env.enter(await env.claim('22.10.2026'));
+    const hint = env.painted.find(item => item.text === 'Wykorzystaj ten kod w GameON.');
+    const validity = env.painted.at(-1);
+    const usageLines = env.painted.slice(env.painted.indexOf(hint) + 1, -1);
+    assert.ok(hint && usageLines.length > 1);
+    assert.equal(usageLines.map(line => line.text).join(' '),
+        'Możesz wykorzystać tylko jeden kod od poniedziałku do niedzieli. ' +
+        'Wybierz kod o najwyższej zdobytej wartości. ' +
+        'Po użyciu kodu nie możesz wymienić go na wyższy w tym samym tygodniu.');
+    assert.ok(usageLines.every(line => line.font === validity.font && line.color === validity.color));
+    assert.equal(usageLines[0].y - hint.y, 70);
+    assert.ok(usageLines.every(line => line.y > hint.y && line.y < validity.y));
 });
 
 for (const value of [undefined, null, '', '   ', 123, {}]) {
@@ -135,7 +155,8 @@ for (const value of [undefined, null, '', '   ', 123, {}]) {
         assert.equal(env.element('prize-code').textContent, 'TEST-CODE');
         assert.equal(env.element('prize-validity').textContent, '');
         assert.equal(env.element('prize-validity').classList.contains('hidden'), true);
-        assert.equal(env.painted.some(item => item.text.startsWith('Ważny w dniu:')), false);
+        assert.equal(env.painted.some(item => item.text.startsWith('Ważny do dnia:')), false);
+        assert.match(env.painted.at(-1).text, /w tym samym tygodniu\.$/);
     });
 }
 
@@ -143,8 +164,8 @@ test('a new prize replaces the date without parsing or reformatting the API text
     const env = setup();
     await env.enter(await env.claim('22.10.2026'));
     await env.enter(await env.claim('  23.10.2026  '));
-    assert.equal(env.element('prize-validity').textContent, 'Ważny w dniu: 23.10.2026');
+    assert.equal(env.element('prize-validity').textContent, 'Ważny do dnia: 23.10.2026');
     assert.equal(env.element('prize-validity').classList.contains('hidden'), false);
-    assert.deepEqual(env.painted.filter(item => item.text.startsWith('Ważny w dniu:')).map(item => item.text),
-        ['Ważny w dniu: 23.10.2026']);
+    assert.deepEqual(env.painted.filter(item => item.text.startsWith('Ważny do dnia:')).map(item => item.text),
+        ['Ważny do dnia: 23.10.2026']);
 });

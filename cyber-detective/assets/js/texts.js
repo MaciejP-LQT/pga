@@ -115,6 +115,9 @@ window.TEXTS = {
         title:     'TWÓJ KOD',
         codeLabel: 'Twój kod',
         validOn:   'Ważny do dnia: {date}',
+        usage:     'Możesz wykorzystać tylko jeden kod od poniedziałku do niedzieli. ' +
+                   'Wybierz kod o najwyższej zdobytej wartości. ' +
+                   'Po użyciu kodu nie możesz wymienić go na wyższy w tym samym tygodniu.',
         hint:      'Zapisz kod i wykorzystaj go w aplikacji.',
         screenHint: 'Skopiuj kod i wykorzystaj go w GameON. Możesz też pobrać voucher.',
         screenHintCopyOnly: 'Skopiuj kod i wykorzystaj go w GameON.',
