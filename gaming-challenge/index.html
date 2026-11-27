@@ -3,7 +3,6 @@
   <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <!-- <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=yes, viewport-fit=cover"> -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=yes, viewport-fit=cover">
     <title>Gaming Challange</title>
     <style>
@@ -24,6 +23,13 @@
           font-display: swap;
       }
 
+      :root {
+        --viewport-top: 0px;
+        --viewport-height: 100vh;
+      }
+      @supports (height: 100dvh) {
+        :root { --viewport-height: 100dvh; }
+      }
       html, body {
         margin: 0; padding: 0;
         width: 100%; height: 100%;
@@ -38,8 +44,14 @@
             font-family: "Inter", system-ui, sans-serif;
                  font-weight: 600 800;
       }
+      #game-viewport {
+        position: fixed;
+        top: var(--viewport-top); left: 0;
+        width: 100%; height: var(--viewport-height);
+        overflow: hidden;
+      }
       #unity-canvas {
-        position: fixed; left: 0; top: 0;
+        position: absolute; left: 0; top: 0;
         width: 100%; height: 100%;
         display: block;
         background: #000;
@@ -47,7 +59,7 @@
         touch-action: none;
       }
       #loading {
-        position: fixed; inset: 0; z-index: 10;
+        position: absolute; inset: 0; z-index: 10;
         display: flex; flex-direction: column; align-items: center;
         justify-content: space-between; box-sizing: border-box;
         padding: max(28px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
@@ -82,50 +94,87 @@
       #error {
         z-index: 20;
         display: none;
-        position: fixed; left: 0; right: 0; top: 0;
+        position: absolute; left: 0; right: 0; top: 0;
         padding: 10px; color: #fff; background: #b00020;
         font: 14px sans-serif; text-align: center;
       }
 
 
-      html, body {
-          width: 100%;
-          height: 100%;
-          margin: 0;
-          padding: 0;
-          overflow: hidden;
-      }
-
-      body {
-          position: relative;
-      }
-
-      #unity-canvas {
-          display: block;
-          width: 100%;
-          height: calc(100% - 1px);
+      /* Wymuszenie 16px dla wszystkich obecnych i przyszłych pól tekstowych oraz edytowalnych */
+      input, textarea, select, [contenteditable="true"], #unity-text-input {
+        font-size: 16px !important;
+        -webkit-text-size-adjust: 100% !important;
+        text-size-adjust: 100% !important;
       }
 
 
-
+      #nickname-overlay {
+        position: fixed; inset: 0; z-index: 100; display: none;
+        align-items: flex-start; justify-content: center; box-sizing: border-box;
+        padding: max(18px, env(safe-area-inset-top)) 16px 16px;
+        background: rgba(4,4,9,.86); pointer-events: auto;
+        touch-action: manipulation; -webkit-user-select: none; user-select: none;
+      }
+      #nickname-overlay.is-open { display: flex; }
+      .nickname-dialog {
+        margin-top: 4px; width: min(100%, 380px); box-sizing: border-box;
+        padding: 16px; border: 3px solid #ffcf32; background: #11101a;
+        color: #fff; box-shadow: 5px 5px 0 #000; text-align: center;
+        pointer-events: auto; touch-action: manipulation;
+      }
+      .nickname-title {
+        margin: 0 0 12px; color: #ffcf32; font-family: "PressStart2P", monospace;
+        font-size: clamp(15px,4.4vw,20px); line-height: 1.45; text-transform: uppercase;
+      }
+      #nickname-input {
+        display: block; width: 100%; box-sizing: border-box; min-height: 44px;
+        padding: 9px 12px; border: 2px solid #ffcf32; border-radius: 0;
+        outline: none; background: #fff; color: #111; caret-color: #111;
+        font: 700 16px "Inter", system-ui, sans-serif; text-align: center;
+        -webkit-appearance: none; appearance: none; opacity: 1;
+        pointer-events: auto !important; touch-action: auto !important;
+        -webkit-user-select: text !important; user-select: text !important;
+        -webkit-touch-callout: default !important;
+      }
+      #nickname-error { min-height: 18px; margin: 8px 0 0; color: #ff8c8c; font-size: 13px; line-height: 1.3; }
+      .nickname-actions { display: flex; gap: 8px; margin-top: 10px; }
+      .nickname-button {
+        flex: 1; min-height: 38px; padding: 6px 10px; border: 2px solid #ffcf32;
+        background: #ffcf32; color: #11101a; font: 800 14px "Inter",system-ui,sans-serif;
+        pointer-events: auto; touch-action: manipulation;
+      }
+      .nickname-button.secondary { background: transparent; color: #ffcf32; }
+      .nickname-button:disabled { opacity: .55; }
     </style>
   </head>
   <body>
-    <canvas id="unity-canvas" tabindex="-1"></canvas>
-    <div id="loading" role="status" aria-label="Ładowanie gry">
-      <img class="partner-logo" src="TemplateData/MSIxIntel_transparent.png" alt="MSI x Intel">
-      <div class="loading-center">
-        <h1 class="loading-title">Gaming Challenge</h1>
-        <div class="loading-track" role="progressbar" aria-label="Postęp ładowania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div id="loading-fill"></div>
+    <div id="game-viewport">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading" role="status" aria-label="Ładowanie gry">
+        <img class="partner-logo" src="TemplateData/MSIxIntel_transparent.png" alt="MSI x Intel">
+        <div class="loading-center">
+          <h1 class="loading-title">Gaming Challenge</h1>
+          <div class="loading-track" role="progressbar" aria-label="Postęp ładowania" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="loading-fill"></div>
+          </div>
+          <div class="loading-caption"><span id="loading-label">ŁADOWANIE GRY</span><span id="loading-percent">0%</span></div>
         </div>
-        <div class="loading-caption"><span id="loading-label">ŁADOWANIE GRY</span><span id="loading-percent">0%</span></div>
+        <img class="brand-logo" src="TemplateData/KFC.png" alt="KFC">
       </div>
-      <img class="brand-logo" src="TemplateData/KFC.png" alt="KFC">
-    </div>
-    <div id="error"></div>
+      <div id="error"></div>
+      <div id="nickname-overlay" aria-hidden="true">
+        <div class="nickname-dialog" role="dialog" aria-modal="true" aria-labelledby="nickname-title">
+          <h2 id="nickname-title" class="nickname-title">Wpisz nick</h2>
+          <input id="nickname-input" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <div id="nickname-error" role="alert" aria-live="polite"></div>
+          <div class="nickname-actions">
+            <button id="nickname-cancel" class="nickname-button secondary" type="button">ANULUJ</button>
+            <button id="nickname-submit" class="nickname-button" type="button">OK</button>
+          </div>
+        </div>
+      </div>
 
-    
+    </div>
     <script>
       var canvas = document.querySelector("#unity-canvas");
       var loading = document.querySelector("#loading");
@@ -137,73 +186,269 @@
         errorBox.style.display = "block";
       }
 
-      // Dopasowanie rozmiaru gry do aktualnego viewportu iframe
       function resize() {
+        var rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
         var dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.round(window.innerWidth * dpr);
-        canvas.height = Math.round(window.innerHeight * dpr);
+        var width = Math.max(1, Math.round(rect.width * dpr));
+        var height = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
       }
+
+      
+     (function () {
+        var root = document.documentElement;
+        var observer;
+        var probe;
+        var pendingFrame = 0;
+
+        function setViewport(top, height) {
+          if (height <= 0) return;
+          var offset = Math.max(0, Math.ceil(top));
+          var bottom = Math.floor(top + height);
+          if (bottom <= offset) return;
+          root.style.setProperty('--viewport-top', offset + 'px');
+          root.style.setProperty('--viewport-height', (bottom - offset) + 'px');
+          resize();
+        }
+
+        function measure() {
+          pendingFrame = 0;
+          if (observer) {
+            resize();
+            // Przy pełnej widoczności resize nie musi przekroczyć progu obserwatora.
+            observer.unobserve(probe);
+            observer.observe(probe);
+            return;
+          }
+          var viewport = window.visualViewport;
+          setViewport(viewport ? viewport.offsetTop : 0, viewport ? viewport.height : window.innerHeight);
+        }
+
+        function scheduleMeasure() {
+          if (window.unityNicknameDialogOpen) return;
+          if (!pendingFrame) pendingFrame = requestAnimationFrame(measure);
+        }
+
+        setViewport(0, window.innerHeight);
+
+        if (window.self !== window.top && 'IntersectionObserver' in window) {
+          // Jak w grach JS: przecięcie iframe działa cross-origin bez odczytywania parenta.
+          // Probe pozostaje poza zmniejszanym wrapperem, aby pomiar nie kurczył się sam.
+          probe = document.createElement('div');
+          probe.setAttribute('aria-hidden', 'true');
+          probe.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;';
+          document.body.appendChild(probe);
+          observer = new IntersectionObserver(function (entries) {
+            var entry = entries[entries.length - 1];
+            if (!entry.isIntersecting) return;
+            setViewport(
+              entry.intersectionRect.top - entry.boundingClientRect.top,
+              entry.intersectionRect.height
+            );
+          }, { threshold: Array.from({ length: 1001 }, function (_, i) { return i / 1000; }) });
+          observer.observe(probe);
+        }
+
+        window.addEventListener('resize', scheduleMeasure, { passive: true });
+        window.addEventListener('pageshow', scheduleMeasure, { passive: true });
+        window.addEventListener('orientationchange', scheduleMeasure, { passive: true });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', scheduleMeasure, { passive: true });
+          window.visualViewport.addEventListener('scroll', scheduleMeasure, { passive: true });
+        }
+        if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+        scheduleMeasure();
+      })();
 
       var buildUrl = "Build";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/457f2965808e14409336c93de7cf6664.data.unityweb",
-        frameworkUrl: buildUrl + "/2d4063789a2e007ab86d1d54fd5f0b7a.framework.js.unityweb",
-        codeUrl: buildUrl + "/4d056078f7892d52c08d86a679891d95.wasm.unityweb",
+        dataUrl: buildUrl + "/6d0158673c3f7f8e28d5e97fe0393547.data.unityweb",
+        frameworkUrl: buildUrl + "/5216b5773d3ba125c10f8fd401948567.framework.js.unityweb",
+        codeUrl: buildUrl + "/5fd325304dad0a25fc16064a8de1725c.wasm.unityweb",
         streamingAssetsUrl: "StreamingAssets",
         companyName: "LiquidThread",
         productName: "Gaming Challange",
         productVersion: "1.0",
-        matchWebGLToCanvasSize: false,
+        matchWebGLToCanvasSize: false,      // rozmiar ustawiamy sami w resize()
         showBanner: function (msg, type) {
           if (type === "error") showError(msg);
           else console.warn(msg);
         }
       };
 
-      // Pierwsze dopasowanie
-      resize();
-
-      // Reagujemy na zmianę wymiarów iframe
-      window.addEventListener("resize", resize);
-
-      window.addEventListener("orientationchange", function () {
-        setTimeout(resize, 200);
-      });
 
       var script = document.createElement("script");
-      script.src = buildUrl + "/36f572a62177d9ae940c917fa905ffc3.loader.js";
+      script.src = buildUrl + "/c5841aa7eb0f994670f1387202110eb3.loader.js";
 
       script.onload = function () {
         createUnityInstance(canvas, config, function (progress) {
           var percent = Math.max(0, Math.min(100, Math.round(progress * 100)));
-
           fill.style.width = percent + "%";
           document.querySelector("#loading-percent").textContent = percent + "%";
           document.querySelector(".loading-track").setAttribute("aria-valuenow", percent);
-
-          if (percent === 100) {
-            document.querySelector("#loading-label").textContent = "URUCHAMIANIE GRY";
-          }
+          if (percent === 100) document.querySelector("#loading-label").textContent = "URUCHAMIANIE GRY";
         }).then(function (unityInstance) {
+          window.unityInstance = unityInstance;
           loading.style.display = "none";
-          canvas.focus();
+          resize();
+          canvas.focus({ preventScroll: true });
         }).catch(function (message) {
           showError(message);
         });
       };
-
       script.onerror = function () {
         showError("Nie udało się wczytać " + script.src + " - sprawdź ścieżkę (iframe src musi kończyć się na / albo index.html).");
       };
-
       document.body.appendChild(script);
 
-      // Kliknięcie/dotyk w grę oddaje jej fokus
-      canvas.addEventListener("pointerdown", function () {
-        canvas.focus();
-      });
-    </script>
 
+      (function () {
+        var overlay = document.querySelector('#nickname-overlay');
+        var input = document.querySelector('#nickname-input');
+        var error = document.querySelector('#nickname-error');
+        var submit = document.querySelector('#nickname-submit');
+        var cancel = document.querySelector('#nickname-cancel');
+        var target = null, busy = false, frozenTop = null, frozenHeight = null;
+
+        function focusInput() {
+          if (!overlay.classList.contains('is-open') || busy) return;
+          input.disabled = false;
+          input.readOnly = false;
+          try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+          if (input.value && input.setSelectionRange) {
+            try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+          }
+        }
+
+        function freezeViewport() {
+          var styles = getComputedStyle(document.documentElement);
+          frozenTop = styles.getPropertyValue('--viewport-top').trim() || '0px';
+          frozenHeight = styles.getPropertyValue('--viewport-height').trim() || (window.innerHeight + 'px');
+          window.unityNicknameDialogOpen = true;
+          document.documentElement.style.setProperty('--viewport-top', frozenTop);
+          document.documentElement.style.setProperty('--viewport-height', frozenHeight);
+        }
+
+        function restoreViewport() {
+          document.documentElement.style.setProperty('--viewport-top', frozenTop || '0px');
+          document.documentElement.style.setProperty('--viewport-height', frozenHeight || (window.innerHeight + 'px'));
+          window.unityNicknameDialogOpen = false;
+          requestAnimationFrame(resize);
+        }
+
+        window.showUnityNicknameDialog = function (objectName, value, minLength, maxLength) {
+          // Kazde otwarcie zaczyna sie od czystego stanu, wazne przy drugiej grze.
+          target = objectName;
+          busy = false;
+          input.disabled = false;
+          input.readOnly = false;
+          submit.disabled = false;
+          cancel.disabled = false;
+          submit.textContent = 'OK';
+          error.textContent = '';
+          input.minLength = minLength;
+          input.maxLength = maxLength;
+          input.value = value || '';
+
+          freezeViewport();
+          overlay.classList.add('is-open');
+          overlay.setAttribute('aria-hidden', 'false');
+          focusInput();
+        };
+
+        window.setUnityNicknameDialogError = function (message) {
+          busy = false;
+          error.textContent = message || '';
+          input.disabled = false;
+          input.readOnly = false;
+          submit.disabled = false;
+          cancel.disabled = false;
+          submit.textContent = 'OK';
+          focusInput();
+        };
+
+        window.setUnityNicknameDialogBusy = function (value) {
+          busy = !!value;
+          input.disabled = busy;
+          submit.disabled = busy;
+          cancel.disabled = busy;
+          submit.textContent = busy ? 'ZAPISYWANIE...' : 'OK';
+        };
+
+        window.closeUnityNicknameDialog = function () {
+          var wasOpen = overlay.classList.contains('is-open');
+          overlay.classList.remove('is-open');
+          overlay.setAttribute('aria-hidden', 'true');
+          try { input.blur(); } catch (e) {}
+          input.disabled = false;
+          input.readOnly = false;
+          input.value = '';
+          error.textContent = '';
+          submit.disabled = false;
+          cancel.disabled = false;
+          submit.textContent = 'OK';
+          busy = false;
+          target = null;
+          if (wasOpen) restoreViewport();
+          else window.unityNicknameDialogOpen = false;
+        };
+
+        function send(method, value) {
+          if (!target || !window.unityInstance) {
+            window.setUnityNicknameDialogError('Nie udało się połączyć formularza z grą.');
+            return;
+          }
+          window.unityInstance.SendMessage(target, method, value || '');
+        }
+
+        function submitNickname() {
+          if (busy) return;
+          error.textContent = '';
+          window.setUnityNicknameDialogBusy(true);
+          send('OnHtmlNicknameSubmitted', input.value);
+        }
+
+        function cancelNickname() {
+          if (busy) return;
+          send('OnHtmlNicknameCancelled', '');
+          window.closeUnityNicknameDialog();
+        }
+
+        // iOS: ponowny fokus bezposrednio w obsludze prawdziwego dotkniecia.
+        input.addEventListener('touchstart', function (event) {
+          event.stopPropagation();
+          input.disabled = false;
+          input.readOnly = false;
+          focusInput();
+        }, { passive: true });
+        input.addEventListener('pointerdown', function (event) {
+          event.stopPropagation();
+          focusInput();
+        });
+        input.addEventListener('click', function (event) {
+          event.stopPropagation();
+          focusInput();
+        });
+        input.addEventListener('input', function () {
+          error.textContent = '';
+        });
+        submit.addEventListener('click', submitNickname);
+        cancel.addEventListener('click', cancelNickname);
+        input.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') { event.preventDefault(); submitNickname(); }
+          else if (event.key === 'Escape') { event.preventDefault(); cancelNickname(); }
+        });
+      })();
+
+      // kliknięcie/dotyk w grę oddaje jej fokus (ważne w iframe dla klawiatury)
+      canvas.addEventListener("pointerdown", function () {
+        canvas.focus({ preventScroll: true });
+      });
+
+
+    </script>
   </body>
 </html>
